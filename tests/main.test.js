@@ -12,9 +12,9 @@ const vm = require('node:vm')
 const script = readFileSync(join(__dirname, '../js/main.js'), 'utf8')
 
 /** Click an attachment in a fake page and return what happened */
-async function click(element, { serverType = 'application/octet-stream', status = 200, onButton = false } = {}) {
+async function click(element, { serverType = 'application/octet-stream', status = 200, onButton = false, events = [] } = {}) {
 	const result = { handled: false, fetched: null, shown: null, downloaded: null, alert: null }
-	let listener
+	const listeners = {}
 	const blobs = []
 	vm.runInNewContext(script, {
 		window: {
@@ -25,7 +25,7 @@ async function click(element, { serverType = 'application/octet-stream', status 
 			alert: (text) => { result.alert = text },
 		},
 		document: {
-			addEventListener: (name, handler) => { listener = handler },
+			addEventListener: (name, handler) => { listeners[name] = handler },
 			createElement: () => ({ click() { result.downloaded = this.download } }),
 			querySelectorAll: () => element.app ? [element.app] : [],
 			head: { append() {} },
@@ -36,12 +36,13 @@ async function click(element, { serverType = 'application/octet-stream', status 
 			result.fetched = url
 			return { ok: status === 200, status, headers: { get: () => serverType }, blob: async () => 'content' }
 		},
-		Blob: class { constructor(parts, { type }) { this.type = type } },
+		Blob: class { constructor(parts, { type }) { this.type = type; result.content = parts[0] } },
 		URL: { createObjectURL: (blob) => blobs.push(blob) - 1, revokeObjectURL() {} },
 		console: { error() {} },
 		setTimeout() {},
 	})
-	listener({
+	events.forEach((event) => listeners[event.type](event))
+	listeners.click({
 		button: 0,
 		target: { closest: (selector) => selector.startsWith('button') ? onButton : selector === element.selector ? element : null },
 		preventDefault() { result.handled = true },
@@ -83,10 +84,56 @@ test('opens an attachment from Files', async () => {
 	assert.equal(result.shown, 'image/png')
 })
 
+const file = (name, size, type, readable = true) => ({ name, size, type, slice: () => ({ arrayBuffer: async () => { if (!readable) throw new Error('gone') } }) })
+const upload = (fileName, total) => ({ attachment: { type: 'local', fileName, total } })
+
+test('opens a file that was just added in Mail 5 and 6', async () => {
+	const pdf = file('a.pdf', 5, 'application/pdf')
+	const events = [
+		{ type: 'change', target: { files: [pdf] } },
+		{ type: 'drop', dataTransfer: { files: [pdf] } },
+		{ type: 'paste', clipboardData: { files: [pdf] } },
+	]
+	for (const event of events) {
+		for (const element of [vue2(COMPOSER, upload('a.pdf', 5), { value: [] }), vue3(COMPOSER, upload('a.pdf', 5), { modelValue: [] })]) {
+			const result = await click(element, { events: [event] })
+			assert.equal(result.fetched, null)
+			assert.equal(result.shown, 'application/pdf')
+			assert.equal(result.content, pdf)
+		}
+	}
+})
+
+test('picks the added file by name and size, the latest one first', async () => {
+	const files = [file('a.txt', 5, 'text/plain'), file('a.txt', 5, 'text/plain'), file('a.txt', 6, 'text/plain'), file('b.txt', 5, 'text/plain')]
+	const result = await click(vue3(COMPOSER, upload('a.txt', 5), { modelValue: [] }), { events: [{ type: 'change', target: { files } }] })
+	assert.equal(result.content, files[1])
+})
+
+test('never shows an added HTML or SVG file as such', async () => {
+	const open = (name, type) => click(vue3(COMPOSER, upload(name, 1), { modelValue: [] }), { events: [{ type: 'change', target: { files: [file(name, 1, type)] } }] })
+	assert.equal((await open('a.html', 'text/html')).shown, 'text/plain')
+	const svg = await open('a.svg', 'image/svg+xml')
+	assert.equal(svg.shown, null)
+	assert.equal(svg.downloaded, 'a.svg')
+})
+
+test('reports an added file that is gone', async () => {
+	const files = [file('a.pdf', 5, 'application/pdf', false)]
+	const result = await click(vue3(COMPOSER, upload('a.pdf', 5), { modelValue: [] }), { events: [{ type: 'change', target: { files } }] })
+	assert.equal(result.shown, null)
+	assert.match(result.alert, /changed, moved or deleted/)
+})
+
+test('ignores changes and pastes without files', async () => {
+	const events = [{ type: 'change', target: {} }, { type: 'change', target: { files: null } }, { type: 'paste', clipboardData: null }, { type: 'drop', dataTransfer: { files: [] } }]
+	assert.equal((await click(vue3(COMPOSER, chip, { modelValue: [saved] }), { events })).fetched, '/a')
+})
+
 test('explains why a new upload cannot be opened', async () => {
 	const result = await click(vue3(COMPOSER, { attachment: { id: 1, type: 'local', fileName: 'a.pdf' } }, { modelValue: [] }))
 	assert.equal(result.fetched, null)
-	assert.match(result.alert, /not been saved/)
+	assert.match(result.alert, /cannot be opened yet/)
 })
 
 test('opens a PDF of an email in Mail 5 and 6', async () => {

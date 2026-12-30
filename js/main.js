@@ -100,6 +100,21 @@
 		return component && { props: component.props ?? {}, parentProps: component.parent?.props ?? {} }
 	}
 
+	/*
+	 * After an upload Mail only knows the name and size of the file, and there is
+	 * no address to read it from. So remember the files that are added to the page.
+	 */
+	const addedFiles = []
+
+	function rememberFiles(event) {
+		const files = event.type === 'change' ? event.target?.files : (event.dataTransfer ?? event.clipboardData)?.files
+		addedFiles.push(...(files ?? []))
+	}
+
+	for (const type of ['change', 'drop', 'paste']) {
+		document.addEventListener(type, rememberFiles, true)
+	}
+
 	/**
 	 * Attachment of an email that is being written
 	 */
@@ -108,6 +123,12 @@
 		const attachment = component?.props.attachment
 		if (!attachment) {
 			return null
+		}
+		if (attachment.type === 'local') {
+			const file = addedFiles.findLast((other) => other.name === attachment.fileName && other.size === attachment.total)
+			if (file) {
+				return { file, name: file.name, type: file.type }
+			}
 		}
 		// Only the list of the parent has the address of the file
 		const list = component.parentProps.modelValue ?? component.parentProps.value ?? []
@@ -142,23 +163,41 @@
 		return { url: props.url, name: props.fileName || 'attachment', type: props.mime }
 	}
 
-	async function open({ url, name, type }) {
-		if (!url) {
-			window.alert('This attachment has not been saved to the server yet. Save the draft, close it and open it again to view the file.')
+	/**
+	 * Make sure that a file of the device can still be read
+	 */
+	async function readable(file) {
+		try {
+			await file.slice(0, 1).arrayBuffer()
+		} catch {
+			throw new Error('It was changed, moved or deleted on your device after you added it.')
+		}
+		return file
+	}
+
+	async function download(url) {
+		const response = await fetch(url, {
+			credentials: 'same-origin',
+			headers: { requesttoken: OC.requestToken },
+		})
+		if (!response.ok) {
+			throw new Error('HTTP ' + response.status)
+		}
+		const content = await response.blob()
+		return new Blob([content], { type: response.headers.get('Content-Type') ?? '' })
+	}
+
+	async function open({ url, file, name, type }) {
+		if (!url && !file) {
+			window.alert('This file cannot be opened yet. Save the draft, close it and open it again to view the file.')
 			return
 		}
 		// Open the tab during the click, otherwise the browser blocks it
 		const tab = window.open('', '_blank')
 		try {
-			const response = await fetch(url, {
-				credentials: 'same-origin',
-				headers: { requesttoken: OC.requestToken },
-			})
-			if (!response.ok) {
-				throw new Error('HTTP ' + response.status)
-			}
-			const viewType = viewableType(name, type || response.headers.get('Content-Type'))
-			const blob = new Blob([await response.blob()], { type: viewType ?? 'application/octet-stream' })
+			const content = file ? await readable(file) : await download(url)
+			const viewType = viewableType(name, type || content.type)
+			const blob = new Blob([content], { type: viewType ?? 'application/octet-stream' })
 			const blobUrl = URL.createObjectURL(blob)
 			if (tab && viewType) {
 				tab.location.href = blobUrl

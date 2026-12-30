@@ -6,7 +6,7 @@
 
 An unofficial add-on for the [Nextcloud Mail](https://github.com/nextcloud/mail) app. Click an attachment to open it in a new browser tab:
 
-- **While you write an email:** Mail only lets you remove attachments. With this app you can open them, once they are saved with the draft or if they come from Files.
+- **While you write an email:** Mail only lets you remove attachments. With this app you can open them, also right after you have added them.
 
   <img src="docs/draft.png" alt="Draft in Mail with the attachment invitation.pdf highlighted" width="700">
 
@@ -36,9 +36,13 @@ Instead of steps 3 and 4 you can run `occ app:enable mail_open_attachments`.
 
 Mail's files are not modified, so its updates work as usual.
 
-## Limitation
+## Limitations
 
-A file that you have just uploaded from your device cannot be opened yet. Save the draft, close it and open it again.
+A file that you have just added from your device is opened from your device:
+
+- If you reload Mail, close the draft and open it again to view the file.
+- If you change the file after adding it, your browser shows the new content or an error. The email contains the file as it was when you added it.
+- If you add two files with the same name and size, the last one is opened for both.
 
 ## Uninstall
 
@@ -62,4 +66,4 @@ npm test          # unit tests, no dependencies needed
 npm run package   # creates build/mail_open_attachments.tar.gz
 ```
 
-After each new version of Mail, click an attachment in a reopened draft and a PDF in a received email.
+After each new version of Mail, click a file that you have just added, an attachment in a reopened draft and a PDF in a received email.
