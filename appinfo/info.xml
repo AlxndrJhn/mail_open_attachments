@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<!--
+  - SPDX-FileCopyrightText: 2026 Alex
+  - SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+<info xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:noNamespaceSchemaLocation="https://apps.nextcloud.com/schema/apps/info.xsd">
+	<id>mail_open_attachments</id>
+	<name>Mail Open Attachments</name>
+	<summary>Open attachments of drafts and emails in a new tab</summary>
+	<description><![CDATA[Click an attachment while you write an email to check it in a new tab. Mail itself only lets you remove it. PDF files in received emails open in a new tab as well.
+
+Requires the Mail app. This is an unofficial add-on. It is not made or supported by the developers of Mail.]]></description>
+	<version>0.1.0</version>
+	<licence>agpl</licence>
+	<author>Alex</author>
+	<namespace>MailOpenAttachments</namespace>
+	<category>organization</category>
+	<website>https://github.com/AlxndrJhn/mail_open_attachments</website>
+	<bugs>https://github.com/AlxndrJhn/mail_open_attachments/issues</bugs>
+	<dependencies>
+		<nextcloud min-version="32" max-version="35"/>
+	</dependencies>
+</info>
