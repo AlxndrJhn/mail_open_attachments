@@ -7,7 +7,12 @@
 An unofficial add-on for the [Nextcloud Mail](https://github.com/nextcloud/mail) app. Click an attachment to open it in a new browser tab:
 
 - **While you write an email:** Mail only lets you remove attachments. With this app you can open them, once they are saved with the draft or if they come from Files.
+
+  <img src="docs/draft.png" alt="Draft in Mail with the attachment invitation.pdf highlighted" width="700">
+
 - **In received emails:** PDF files always open in a new tab. So do images and text files that Mail cannot preview, often because the sender did not label them properly.
+
+  <img src="docs/received.png" alt="Received email with the attachment invoice.pdf highlighted" width="700">
 
 The browser shows PDF files, common images and text. Other files are downloaded. HTML files are shown as source text, and SVG images are downloaded, as both could contain scripts.
 
@@ -19,13 +24,30 @@ You need Nextcloud 32 to 35 with the Mail app.
 
 1. Download `mail_open_attachments.tar.gz` from the [releases](https://github.com/AlxndrJhn/mail_open_attachments/releases).
 2. Unpack it into the `custom_apps` (or `apps`) folder of your Nextcloud.
-3. Enable **Mail Open Attachments** in the app settings, or run `occ app:enable mail_open_attachments`.
+3. Click your profile picture in the top right corner and open **Apps**.
 
-Mail's files are not modified, so its updates work as usual. Disable the app to go back to Mail's own behaviour.
+   <img src="docs/apps-menu.png" alt="Profile menu of Nextcloud with the entry Apps highlighted" width="307">
+
+4. Choose **Disabled apps** in the sidebar and click **Enable** next to **Mail Open Attachments**.
+
+   <img src="docs/enable.png" alt="Apps page with Disabled apps and the button Enable of Mail Open Attachments highlighted" width="700">
+
+Instead of steps 3 and 4 you can run `occ app:enable mail_open_attachments`.
+
+Mail's files are not modified, so its updates work as usual.
 
 ## Limitation
 
 A file that you have just uploaded from your device cannot be opened yet. Save the draft, close it and open it again.
+
+## Uninstall
+
+1. Open **Apps** as above, choose **Active apps** and click **Disable** next to **Mail Open Attachments**.
+2. Choose **Disabled apps**, open the **…** menu next to **Mail Open Attachments** and click **Remove**.
+
+   <img src="docs/remove.png" alt="Menu of Mail Open Attachments on the Apps page with the entry Remove highlighted" width="700">
+
+Instead you can run `occ app:remove mail_open_attachments`. Mail then behaves as before. Reload it if it is open.
 
 ## How it works
 
