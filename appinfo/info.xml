@@ -11,7 +11,7 @@
 	<description><![CDATA[Click an attachment while you write an email to check it in a new tab. Mail itself only lets you remove it. PDF files in received emails open in a new tab as well.
 
 Requires the Mail app. This is an unofficial add-on. It is not made or supported by the developers of Mail.]]></description>
-	<version>0.1.0</version>
+	<version>0.1.1</version>
 	<licence>agpl</licence>
 	<author>Alex</author>
 	<namespace>MailOpenAttachments</namespace>
