@@ -16,7 +16,7 @@ An unofficial add-on for the [Nextcloud Mail](https://github.com/nextcloud/mail)
 
 The browser shows PDF files, common images and text. Other files are downloaded. HTML files are shown as source text, and SVG images are downloaded, as both could contain scripts.
 
-Previews while writing are also proposed for Mail itself in [nextcloud/mail#13161](https://github.com/nextcloud/mail/pull/13161).
+Both are requested for Mail itself: opening attachments while writing in [nextcloud/mail#10278](https://github.com/nextcloud/mail/issues/10278) (proposed previews: [nextcloud/mail#13161](https://github.com/nextcloud/mail/pull/13161)) and opening received ones in a new tab in [nextcloud/mail#10291](https://github.com/nextcloud/mail/issues/10291).
 
 ## Install
 
